@@ -132,6 +132,37 @@ def _first_data_var(ds: xr.Dataset) -> xr.DataArray:
     raise RuntimeError(f"No 2D+ data variable found in dataset: {list(ds.data_vars)}")
 
 
+def _try_restore_from_r2(thresholds_dir: Path, filename: str) -> bool:
+    """Restore a static threshold or H3-lookup file from Cloudflare R2 (`static/thresholds/`)."""
+    account_id = os.environ.get("R2_ACCOUNT_ID", "").strip()
+    access_key = os.environ.get("R2_ACCESS_KEY_ID", "").strip()
+    secret_key = os.environ.get("R2_SECRET_ACCESS_KEY", "").strip()
+    bucket = os.environ.get("R2_BUCKET_NAME", "glofas-south-america-forecasts").strip()
+    if not all([account_id, access_key, secret_key, bucket]):
+        return False
+
+    try:
+        import boto3
+
+        s3 = boto3.client(
+            "s3",
+            endpoint_url=f"https://{account_id}.r2.cloudflarestorage.com",
+            aws_access_key_id=access_key,
+            aws_secret_access_key=secret_key,
+            region_name="auto",
+        )
+        target = thresholds_dir / filename
+        key = f"static/thresholds/{filename}"
+        print(f"[thresholds] Restoring {filename} from s3://{bucket}/{key} ...")
+        s3.download_file(bucket, key, str(target))
+        if target.exists() and target.stat().st_size > 10_000:
+            print(f"[thresholds] Restored {filename} ({target.stat().st_size / 1e6:.2f} MB) from R2")
+            return True
+    except Exception as exc:
+        print(f"[warn] Could not restore {filename} from R2 ({exc}); falling back to upstream download.")
+    return False
+
+
 def ensure_thresholds(thresholds_dir: Path) -> dict[str, Path]:
     """Download global GloFAS v5.0 thresholds once, crop immediately to South America, and cache."""
     thresholds_dir.mkdir(parents=True, exist_ok=True)
@@ -144,9 +175,18 @@ def ensure_thresholds(thresholds_dir: Path) -> dict[str, Path]:
             cached_paths[key] = cropped_file
             continue
 
+        if _try_restore_from_r2(thresholds_dir, cropped_file.name):
+            cached_paths[key] = cropped_file
+            continue
+
         tmp_global = thresholds_dir / f"_global_{key}.nc"
         print(f"[thresholds] Downloading official GloFAS v5.0 {key} from {url} ...")
-        with requests.get(url, stream=True, timeout=180) as resp:
+        with requests.get(
+            url,
+            headers={"User-Agent": "Mozilla/5.0 (compatible; GloFAS-SA-Pipeline/1.0)"},
+            stream=True,
+            timeout=180,
+        ) as resp:
             resp.raise_for_status()
             with tmp_global.open("wb") as fh:
                 for chunk in resp.iter_content(chunk_size=1024 * 1024):
@@ -379,6 +419,9 @@ def load_or_build_river_h3_lookup(
         [len(lats), len(lons), round(float(lats[0]), 4), round(float(lats[-1]), 4), round(float(lons[0]), 4), round(float(lons[-1]), 4)],
         dtype=np.float64,
     )
+
+    if not cache_path.exists():
+        _try_restore_from_r2(thresholds_dir, cache_path.name)
 
     if cache_path.exists():
         data = np.load(cache_path, allow_pickle=False)
