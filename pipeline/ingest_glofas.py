@@ -680,6 +680,24 @@ def build_sparse_h3_snapshots_streaming(
             encoding="utf-8",
         )
 
+        # Write 5-char H3 prefix shards (keeps Cloudflare Workers memory well under 128 MB)
+        ts_dir = output_dir / f"res{res}" / "ts"
+        if ts_dir.exists():
+            for old_shard in ts_dir.glob("*.json"):
+                old_shard.unlink()
+        ts_dir.mkdir(parents=True, exist_ok=True)
+        shards: dict[str, dict[str, Any]] = defaultdict(dict)
+        for cid, rec in finalized_cells.items():
+            shards[cid[:5]][cid] = rec
+        for prefix, shard_cells in shards.items():
+            (ts_dir / f"{prefix}.json").write_text(
+                json.dumps(
+                    {"forecast_date": forecast_date.isoformat(), "resolution": res, "cells": shard_cells},
+                    separators=(",", ":"),
+                ),
+                encoding="utf-8",
+            )
+
     metadata = {
         "glofas_version": "5.0",
         "dataset": "cems-glofas-forecast",

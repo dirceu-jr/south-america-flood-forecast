@@ -7,9 +7,14 @@ from urllib.parse import urlparse
 
 from workers import Response, WorkerEntrypoint
 
-from backend.app.api import handle_api_request
-from backend.app.config import Settings
-from backend.app.services.storage import ForecastStore
+try:
+    from api import handle_api_request
+    from config import Settings
+    from services.storage import ForecastStore
+except ImportError:
+    from backend.app.api import handle_api_request
+    from backend.app.config import Settings
+    from backend.app.services.storage import ForecastStore
 
 # Reuse the TTL-cached store across requests within the same Cloudflare Worker isolate
 _ISOLATE_STORE: ForecastStore | None = None

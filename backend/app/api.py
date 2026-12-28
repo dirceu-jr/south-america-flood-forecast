@@ -6,14 +6,24 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import parse_qs, unquote
 
-from backend.app.config import (
-    GLOFAS_WMS_BASE_URL,
-    GLOFAS_WMS_LAYERS,
-    SOUTH_AMERICA_BASINS,
-    SOUTH_AMERICA_BBOX,
-    SOUTH_AMERICA_CENTER,
-)
-from backend.app.services.storage import ForecastStore
+try:
+    from config import (
+        GLOFAS_WMS_BASE_URL,
+        GLOFAS_WMS_LAYERS,
+        SOUTH_AMERICA_BASINS,
+        SOUTH_AMERICA_BBOX,
+        SOUTH_AMERICA_CENTER,
+    )
+    from services.storage import ForecastStore
+except ImportError:
+    from backend.app.config import (
+        GLOFAS_WMS_BASE_URL,
+        GLOFAS_WMS_LAYERS,
+        SOUTH_AMERICA_BASINS,
+        SOUTH_AMERICA_BBOX,
+        SOUTH_AMERICA_CENTER,
+    )
+    from backend.app.services.storage import ForecastStore
 
 API_PREFIX = "/api/v1"
 

@@ -30,9 +30,15 @@ data/thresholds/
 *.idx
 *.zip
 
-# Cloudflare / Wrangler
+# Cloudflare / Wrangler / Pywrangler
 .wrangler/
+.venv-workers/
+python_modules/
+pylock.toml
 .dev.vars
+
+# Generated H3 timeseries shards (uploaded to R2 by pipeline/upload_r2.py)
+data/processed/res*/ts/
 
 # OS / Editor
 .DS_Store

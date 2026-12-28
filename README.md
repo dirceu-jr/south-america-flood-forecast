@@ -69,16 +69,16 @@ uv run pytest
 
 ## Deploying to Cloudflare Workers + Static Assets + R2
 
-1. Create an R2 bucket for daily GloFAS snapshots and uncomment `r2_buckets` in `wrangler.jsonc`:
+1. Create the R2 bucket for daily GloFAS snapshots (bound as `FORECAST_BUCKET` in `wrangler.jsonc`):
    ```bash
-   cf r2 bucket create glofas-south-america-forecasts
+   wrangler r2 bucket create glofas-south-america-forecasts
    ```
-2. Upload the processed sparse H3 JSON snapshots to R2:
+2. Upload the processed sparse H3 JSON snapshots to R2 (uses S3 API keys from `.env`, or pass `--wrangler` to upload via your local Wrangler OAuth session):
    ```bash
    uv run --project pipeline python pipeline/upload_r2.py
    ```
 3. Deploy the pure-stdlib Python Worker + `./public` static frontend:
    ```bash
-   wrangler deploy
+   uv run --group workers pywrangler deploy
    ```
 4. Configure GitHub Actions secrets (`EWDS_API_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`) to automate daily ingestion via `.github/workflows/ingest-glofas.yml` (which also caches `data/thresholds/` across runs).

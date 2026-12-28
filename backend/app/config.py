@@ -93,7 +93,8 @@ class Settings:
                     return str(val)
             return os.environ.get(key, default)
 
-        project_root = Path(__file__).resolve().parents[2]
+        resolved_file = Path(__file__).resolve()
+        project_root = resolved_file.parents[2] if len(resolved_file.parents) > 2 else resolved_file.parent
         raw_dir = _get("FORECAST_DATA_DIR", "data/processed")
         data_dir = Path(raw_dir)
         if not data_dir.is_absolute():
