@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "flood-forecasting-south-america",
+  "name": "south-america-flood-forecast",
   "main": "backend/app/worker.py",
   "compatibility_date": "2026-12-28",
   "compatibility_flags": [

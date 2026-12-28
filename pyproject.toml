@@ -1,5 +1,5 @@
 [project]
-name = "flood-forecasting-south-america"
+name = "south-america-flood-forecast"
 version = "0.1.0"
 description = "Flood Forecasting South America UI & Cloudflare Python Worker (pure stdlib) powered by GloFAS v5.0"
 readme = "README.md"
